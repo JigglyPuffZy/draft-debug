@@ -19,7 +19,7 @@ const panelMotion = {
 const contactTips = [
   'Message us on WhatsApp for the fastest reply',
   'Include your project type, timeline, and goals',
-  'Research inquiries go to Jan Leianelle Mari P. dela Cruz; development work goes to Ralph Matthew D. Punzalan',
+  'Research → Jan Leianelle Mari P. dela Cruz · Development → Ralph Matthew D. Punzalan',
 ]
 
 export default function Contact() {
@@ -40,7 +40,7 @@ export default function Contact() {
           variant="inverse"
         />
 
-        <div className="section-content grid gap-5 lg:grid-cols-2">
+        <div className="section-content grid gap-5 md:grid-cols-2">
           {contactPeople.map((person, index) => (
             <motion.article
               key={person.id}
@@ -79,11 +79,14 @@ export default function Contact() {
                   href={person.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group/btn inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#25D366]/20 transition-all hover:bg-[#20bd5a] hover:shadow-xl"
+                  className="group/btn inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#25D366]/20 transition-all hover:bg-[#20bd5a] hover:shadow-xl sm:px-5"
                 >
-                  <IconWhatsApp className="h-4 w-4" />
-                  Message {person.name} on WhatsApp
-                  <IconArrowRight className="h-4 w-4 transition-transform group-hover/btn:translate-x-0.5" />
+                  <IconWhatsApp className="h-4 w-4 shrink-0" />
+                  <span className="text-center">
+                    <span className="sm:hidden">Chat on WhatsApp</span>
+                    <span className="hidden sm:inline">Message {person.name} on WhatsApp</span>
+                  </span>
+                  <IconArrowRight className="hidden h-4 w-4 shrink-0 transition-transform group-hover/btn:translate-x-0.5 sm:block" />
                 </a>
               </div>
             </motion.article>
@@ -115,7 +118,7 @@ export default function Contact() {
               </div>
             </div>
 
-            <div className="grid gap-4 px-6 py-6 sm:grid-cols-2 sm:px-8 sm:py-7">
+            <div className="grid gap-4 px-6 py-6 sm:px-8 sm:py-7 md:grid-cols-2">
               {studioEmails.map((entry) => (
                 <a
                   key={entry.email}
@@ -140,7 +143,7 @@ export default function Contact() {
         <motion.div
           {...panelMotion}
           transition={{ ...panelMotion.transition, delay: 0.24 }}
-          className="section-content grid gap-6 lg:grid-cols-2"
+          className="section-content grid gap-6 md:grid-cols-2"
         >
           <div className="rounded-2xl border border-white/15 bg-white/[0.06] p-5 sm:p-6">
             <div className="flex items-center gap-2">

@@ -7,7 +7,7 @@ export default function Hero() {
   return (
     <section
       id="home"
-      className="relative overflow-hidden pt-28 pb-16 lg:pt-32"
+      className="relative overflow-hidden pt-24 pb-14 sm:pt-28 sm:pb-16 md:pt-32 lg:pb-20"
       aria-labelledby="hero-heading"
     >
       <div className="absolute inset-0 grid-pattern" aria-hidden="true" />
@@ -24,12 +24,12 @@ export default function Hero() {
         aria-hidden="true"
       />
 
-      <div className="container-narrow relative px-5 sm:px-8 lg:px-12">
-        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
-          <div className="max-w-xl lg:max-w-none">
+      <div className="container-narrow relative px-4 sm:px-8 lg:px-12">
+        <div className="grid items-center gap-8 md:grid-cols-2 md:gap-10 lg:gap-12">
+          <div className="min-w-0 max-w-xl md:max-w-none">
             <h1
               id="hero-heading"
-              className="reveal reveal-delay-1 text-4xl font-semibold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-6xl"
+              className="reveal reveal-delay-1 text-balance text-3xl font-semibold leading-[1.1] tracking-tight text-foreground sm:text-4xl md:text-5xl lg:text-6xl"
             >
               Draft your work.{' '}
               <span className="bg-gradient-to-r from-accent to-accent-light bg-clip-text text-transparent">
@@ -42,8 +42,14 @@ export default function Hero() {
               websites, and apps, done with care.
             </p>
 
-            <div className="reveal reveal-delay-3 mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <AnimatedButton as="a" href="#contact" variant="primary" size="lg">
+            <div className="reveal reveal-delay-3 mt-8 flex w-full flex-col gap-3 sm:mt-9 sm:flex-row sm:items-stretch sm:justify-start md:items-center">
+              <AnimatedButton
+                as="a"
+                href="#contact"
+                variant="primary"
+                size="lg"
+                className="w-full sm:w-auto"
+              >
                 Start a Project
                 <IconArrowRight className="h-4 w-4" />
               </AnimatedButton>
@@ -51,7 +57,7 @@ export default function Hero() {
             </div>
           </div>
 
-          <div className="reveal reveal-delay-2 w-full max-w-sm sm:max-w-md lg:ml-auto lg:max-w-lg xl:max-w-xl">
+          <div className="reveal reveal-delay-2 mx-auto w-full min-w-0 max-w-md md:max-w-none md:justify-self-end lg:max-w-lg xl:max-w-xl">
             <HeroVisual />
           </div>
         </div>

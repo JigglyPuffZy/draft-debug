@@ -138,7 +138,7 @@ export default function SectionHeader({
 
       <h2
         id={id}
-        className={`reveal reveal-delay-1 mt-5 text-3xl font-semibold tracking-tight sm:text-4xl lg:leading-tight ${titleClass}`}
+        className={`reveal reveal-delay-1 mt-5 text-balance text-2xl font-semibold tracking-tight sm:text-3xl md:text-4xl lg:leading-tight ${titleClass}`}
       >
         {title}
       </h2>

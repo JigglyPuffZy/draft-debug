@@ -23,7 +23,7 @@ import {
   getCurrentStepIndex,
   getFlowPhase,
   getPointOnPath,
-  getStepStates,
+  getStepStatesForIndex,
   PROCESS_STEP_COUNT,
   type Box,
   type FlowPhase,
@@ -46,6 +46,86 @@ const stepStatusLabel: Record<StepState, string> = {
   completed: 'Done',
   active: 'In progress',
   upcoming: 'Up next',
+}
+
+function useInView(
+  ref: RefObject<HTMLElement | null>,
+  threshold = 0.15,
+): boolean {
+  const [inView, setInView] = useState(false)
+
+  useEffect(() => {
+    const element = ref.current
+    if (!element) return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { threshold },
+    )
+
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [ref, threshold])
+
+  return inView
+}
+
+function useDocumentVisible(): boolean {
+  const [visible, setVisible] = useState(
+    () => typeof document === 'undefined' || !document.hidden,
+  )
+
+  useEffect(() => {
+    const onVisibilityChange = () => setVisible(!document.hidden)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () =>
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+  }, [])
+
+  return visible
+}
+
+function useProcessFlowPhase(enabled: boolean): FlowPhase {
+  const [phase, setPhase] = useState<FlowPhase>({ kind: 'idle' })
+  const startRef = useRef<number | null>(null)
+  const elapsedRef = useRef(0)
+
+  useEffect(() => {
+    if (!enabled) {
+      startRef.current = null
+      return
+    }
+
+    let frame = 0
+
+    if (startRef.current === null) {
+      startRef.current = performance.now() - elapsedRef.current * 1000
+    }
+
+    const tick = (now: number) => {
+      const elapsed = (now - (startRef.current ?? now)) / 1000
+      elapsedRef.current = elapsed
+      setPhase(getFlowPhase(elapsed))
+      frame = requestAnimationFrame(tick)
+    }
+
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [enabled])
+
+  return phase
+}
+
+function useAnimatedStepIndex(phase: FlowPhase): number {
+  const lastFlowIndexRef = useRef(0)
+
+  if (phase.kind === 'flow') {
+    const index = getCurrentStepIndex(phase, PROCESS_STEP_COUNT)
+    lastFlowIndexRef.current = index
+    return index
+  }
+
+  return lastFlowIndexRef.current
 }
 
 function useElementBoxes(
@@ -428,37 +508,25 @@ function DesktopProcessFlow() {
   const containerRef = useRef<HTMLDivElement>(null)
   const cardRefs = useRef<(HTMLDivElement | null)[]>([])
   const reducedMotion = useReducedMotion()
+  const inView = useInView(containerRef)
+  const documentVisible = useDocumentVisible()
+  const animate = !reducedMotion && inView && documentVisible
+  const phase = useProcessFlowPhase(animate)
   const boxes = useElementBoxes(containerRef, cardRefs)
   const paths = useMemo(
     () => (boxes.length === 5 ? buildProcessFlowPaths(boxes) : null),
     [boxes],
   )
 
-  const [phase, setPhase] = useState<FlowPhase>({ kind: 'idle' })
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const [pinnedIndex, setPinnedIndex] = useState<number | null>(null)
 
-  useEffect(() => {
-    if (reducedMotion) return
-
-    let frame = 0
-    const start = performance.now()
-
-    const tick = (now: number) => {
-      setPhase(getFlowPhase((now - start) / 1000))
-      frame = requestAnimationFrame(tick)
-    }
-
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [reducedMotion])
-
   const activeSteps = useMemo(() => getActiveSteps(phase), [phase])
+  const animatedIndex = useAnimatedStepIndex(phase)
   const stepStates = useMemo(
-    () => getStepStates(phase, PROCESS_STEP_COUNT),
-    [phase],
+    () => getStepStatesForIndex(animatedIndex, PROCESS_STEP_COUNT),
+    [animatedIndex],
   )
-  const animatedIndex = getCurrentStepIndex(phase, PROCESS_STEP_COUNT)
   const focusedIndex = clampProcessStepIndex(
     pinnedIndex ?? hoveredIndex ?? animatedIndex,
   )
@@ -573,53 +641,43 @@ function DesktopProcessFlow() {
 }
 
 function MobileProcessFlow() {
+  const containerRef = useRef<HTMLDivElement>(null)
   const reducedMotion = useReducedMotion()
-  const [phase, setPhase] = useState<FlowPhase>({ kind: 'idle' })
-  const [expandedIndex, setExpandedIndex] = useState(0)
-
-  useEffect(() => {
-    if (reducedMotion) return
-
-    let frame = 0
-    const start = performance.now()
-
-    const tick = (now: number) => {
-      const nextPhase = getFlowPhase((now - start) / 1000)
-      setPhase(nextPhase)
-      if (nextPhase.kind === 'flow') {
-        setExpandedIndex(getCurrentStepIndex(nextPhase))
-      }
-      frame = requestAnimationFrame(tick)
-    }
-
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [reducedMotion])
-
+  const inView = useInView(containerRef)
+  const documentVisible = useDocumentVisible()
+  const animate = !reducedMotion && inView && documentVisible
+  const phase = useProcessFlowPhase(animate)
+  const [pinnedIndex, setPinnedIndex] = useState<number | null>(null)
+  const animatedIndex = useAnimatedStepIndex(phase)
+  const focusedIndex = clampProcessStepIndex(pinnedIndex ?? animatedIndex)
   const stepStates = useMemo(
-    () => getStepStates(phase, PROCESS_STEP_COUNT),
-    [phase],
+    () => getStepStatesForIndex(focusedIndex, PROCESS_STEP_COUNT),
+    [focusedIndex],
   )
-  const safeExpandedIndex = clampProcessStepIndex(expandedIndex)
+  const flowProgress =
+    phase.kind === 'flow' && pinnedIndex === null ? phase.progress : null
 
   return (
-    <div className="lg:hidden">
+    <div ref={containerRef} className="lg:hidden">
       <ProcessLiveStatus
-        stepIndex={safeExpandedIndex}
+        stepIndex={focusedIndex}
         reducedMotion={Boolean(reducedMotion)}
       />
 
       <div className="relative space-y-3" role="list">
         {processSteps.map((step, index) => {
           const state = stepStates[index]
-          const isOpen = safeExpandedIndex === index
+          const isOpen = focusedIndex === index
           const Icon = stepIcons[index]
+          const connectorFilled = index < focusedIndex
 
           return (
             <div key={step.step} role="listitem">
               <button
                 type="button"
-                onClick={() => setExpandedIndex(index)}
+                onClick={() =>
+                  setPinnedIndex(pinnedIndex === index ? null : index)
+                }
                 aria-expanded={isOpen}
                 className={`w-full rounded-2xl border p-4 text-left transition-all ${
                   isOpen
@@ -631,7 +689,7 @@ function MobileProcessFlow() {
               >
                 <div className="flex items-start gap-3">
                   <span
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${
                       isOpen
                         ? 'border-accent-light/35 bg-accent-light/15 text-accent-light'
                         : state === 'completed'
@@ -651,7 +709,13 @@ function MobileProcessFlow() {
                       <p className="text-xs font-semibold tracking-wide text-accent-light/80 uppercase">
                         Step {step.step}
                       </p>
-                      <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] font-medium text-white/45 uppercase">
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase ${
+                          isOpen
+                            ? 'border-accent-light/30 bg-accent-light/10 text-accent-light'
+                            : 'border-white/10 text-white/45'
+                        }`}
+                      >
                         {isOpen ? 'Now' : stepStatusLabel[state]}
                       </span>
                     </div>
@@ -679,20 +743,40 @@ function MobileProcessFlow() {
               </button>
 
               {index < processSteps.length - 1 && (
-                <div className="flex justify-center py-1" aria-hidden="true">
+                <div
+                  className="relative flex justify-center py-1"
+                  aria-hidden="true"
+                >
                   <span
-                    className={`h-4 w-px ${
-                      state === 'completed'
-                        ? 'bg-accent-light/50'
-                        : 'bg-white/10'
+                    className={`relative h-4 w-px overflow-hidden ${
+                      connectorFilled ? 'bg-accent-light/35' : 'bg-white/10'
                     }`}
-                  />
+                  >
+                    {flowProgress !== null && index === focusedIndex && (
+                      <motion.span
+                        className="absolute inset-x-0 top-0 h-1.5 w-full rounded-full bg-accent-light shadow-[0_0_8px_rgba(110,231,183,0.8)]"
+                        initial={false}
+                        animate={{ y: [0, 10, 0] }}
+                        transition={{
+                          duration: 0.9,
+                          repeat: Infinity,
+                          ease: 'easeInOut',
+                        }}
+                      />
+                    )}
+                  </span>
                 </div>
               )}
             </div>
           )
         })}
       </div>
+
+      {pinnedIndex !== null && (
+        <p className="mt-4 text-center text-xs text-inverse-foreground/50">
+          Viewing step {pinnedIndex + 1}. Tap again to resume the live flow.
+        </p>
+      )}
     </div>
   )
 }

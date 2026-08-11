@@ -127,9 +127,9 @@ export default function FAQ() {
         />
 
         <div className="section-content overflow-hidden rounded-3xl border border-border/80 bg-white/75 shadow-xl shadow-accent/5 backdrop-blur-sm">
-          <div className="grid lg:grid-cols-5 lg:items-stretch">
+          <div className="grid md:grid-cols-5 md:items-stretch">
             <aside
-              className="border-b border-border lg:col-span-2 lg:border-r lg:border-b-0"
+              className="border-b border-border md:col-span-2 md:border-r md:border-b-0"
               role="tablist"
               aria-label="Questions"
             >
@@ -153,7 +153,7 @@ export default function FAQ() {
                 </div>
               </div>
 
-              <ul className="max-h-[28rem] divide-y divide-border overflow-y-auto lg:max-h-none">
+              <ul className="max-h-64 divide-y divide-border overflow-y-auto md:max-h-none">
                 {faqs.map((faq, index) => {
                   const isActive = activeIndex === index
                   const ItemIcon = categoryMeta[faq.category]?.icon ?? serviceIcons.custom
@@ -215,9 +215,9 @@ export default function FAQ() {
               </ul>
             </aside>
 
-            <div className="lg:col-span-3">
+            <div className="md:col-span-3">
               <article
-                className="flex h-full min-h-[28rem] flex-col"
+                className="flex h-full min-h-0 flex-col md:min-h-[24rem]"
                 role="tabpanel"
                 aria-live="polite"
               >
@@ -233,7 +233,7 @@ export default function FAQ() {
                         {meta.label}
                       </span>
 
-                      <h3 className="mt-6 text-2xl font-semibold leading-snug tracking-tight text-foreground sm:text-3xl sm:leading-tight">
+                      <h3 className="mt-6 text-xl font-semibold leading-snug tracking-tight text-foreground sm:text-2xl md:text-3xl md:leading-tight">
                         {active.question}
                       </h3>
                     </div>
@@ -286,13 +286,13 @@ export default function FAQ() {
                         </div>
                       )}
 
-                      <div className="mt-auto flex flex-col gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-center gap-2">
+                      <div className="mt-auto flex flex-col gap-4 border-t border-border pt-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                        <div className="flex w-full items-center gap-2 sm:w-auto">
                           <button
                             type="button"
                             onClick={goPrev}
                             disabled={activeIndex === 0}
-                            className="inline-flex items-center justify-center rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-medium text-foreground transition-all hover:border-accent/30 hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
+                            className="inline-flex flex-1 items-center justify-center rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-medium text-foreground transition-all hover:border-accent/30 hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
                           >
                             Previous
                           </button>
@@ -300,7 +300,7 @@ export default function FAQ() {
                             type="button"
                             onClick={goNext}
                             disabled={activeIndex === faqs.length - 1}
-                            className="inline-flex items-center justify-center rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-medium text-foreground transition-all hover:border-accent/30 hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
+                            className="inline-flex flex-1 items-center justify-center rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-medium text-foreground transition-all hover:border-accent/30 hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
                           >
                             Next
                           </button>
@@ -308,7 +308,7 @@ export default function FAQ() {
 
                         <a
                           href="#contact"
-                          className="group inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-medium text-inverse-foreground shadow-md shadow-accent/20 transition-all hover:bg-accent-light hover:shadow-lg"
+                          className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-medium text-inverse-foreground shadow-md shadow-accent/20 transition-all hover:bg-accent-light hover:shadow-lg sm:w-auto"
                         >
                           Start a project
                           <IconArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />

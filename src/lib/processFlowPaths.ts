@@ -193,7 +193,14 @@ export function getStepStates(phase: FlowPhase, count = PROCESS_STEP_COUNT): Ste
     return Array.from({ length: count }, () => 'upcoming' as const)
   }
 
-  const current = getCurrentStepIndex(phase, count)
+  return getStepStatesForIndex(getCurrentStepIndex(phase, count), count)
+}
+
+export function getStepStatesForIndex(
+  focusedIndex: number,
+  count = PROCESS_STEP_COUNT,
+): StepState[] {
+  const current = clampProcessStepIndex(focusedIndex, count)
 
   return Array.from({ length: count }, (_, index) => {
     if (index < current) return 'completed'

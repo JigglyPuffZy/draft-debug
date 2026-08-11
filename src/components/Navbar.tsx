@@ -81,7 +81,7 @@ export default function Navbar() {
         </a>
 
         {/* Desktop links */}
-        <ul className="hidden flex-1 items-center justify-center gap-0.5 lg:flex">
+        <ul className="hidden flex-1 items-center justify-center gap-0.5 xl:flex">
           {navLinks.map((link) => {
             const isActive = activeHash === link.href
             return (
@@ -121,14 +121,14 @@ export default function Navbar() {
             href="#contact"
             variant="primary"
             size="sm"
-            className="hidden lg:inline-flex"
+            className="hidden xl:inline-flex"
           >
             Start a Project
           </AnimatedButton>
 
           <button
             type="button"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-elevated-2 text-foreground transition-colors hover:border-accent/30 hover:bg-accent-muted/40 lg:hidden"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-elevated-2 text-foreground transition-colors hover:border-accent/30 hover:bg-accent-muted/40 xl:hidden"
             onClick={() => setIsOpen(!isOpen)}
             aria-expanded={isOpen}
             aria-controls="mobile-menu"
@@ -146,7 +146,7 @@ export default function Navbar() {
             <motion.button
               type="button"
               aria-label="Close menu overlay"
-              className="fixed inset-0 z-40 bg-foreground/20 backdrop-blur-sm lg:hidden"
+              className="fixed inset-0 z-40 bg-foreground/20 backdrop-blur-sm xl:hidden"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -155,7 +155,7 @@ export default function Navbar() {
 
             <motion.div
               id="mobile-menu"
-              className="fixed inset-x-4 top-[76px] z-50 overflow-hidden rounded-2xl border border-border bg-elevated/95 shadow-2xl backdrop-blur-xl lg:hidden sm:inset-x-6"
+              className="fixed inset-x-3 top-[76px] z-50 overflow-hidden rounded-2xl border border-border bg-elevated/95 shadow-2xl backdrop-blur-xl sm:inset-x-6 xl:hidden"
               initial={{ opacity: 0, y: -12, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.98 }}

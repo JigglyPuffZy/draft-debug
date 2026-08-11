@@ -24,7 +24,7 @@ export default function ViewWorkButton({
       whileTap={{ y: 0, scale: 0.98 }}
       transition={{ type: 'spring', stiffness: 420, damping: 26 }}
       className={cn(
-        'group relative inline-flex items-center overflow-hidden rounded-md border border-border bg-elevated px-7 py-3.5 shadow-sm',
+        'group relative inline-flex w-full items-center justify-center overflow-hidden rounded-md border border-border bg-elevated px-7 py-3.5 shadow-sm sm:w-auto',
         'transition-[border-color,box-shadow] duration-300 hover:border-accent/40 hover:shadow-md hover:shadow-accent/10',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
         className,

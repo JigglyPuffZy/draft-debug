@@ -127,7 +127,7 @@ function TeamMemberCard({
             <Icon className="h-3.5 w-3.5 text-accent-light" />
             {meta.label}
           </span>
-          <h3 className="mt-2.5 text-lg font-semibold leading-snug tracking-tight text-white sm:text-xl">
+          <h3 className="mt-2.5 text-base font-semibold leading-snug tracking-tight text-white sm:text-lg md:text-xl">
             {member.name}
           </h3>
           <p className="mt-1 text-sm font-medium text-accent-light">{member.role}</p>
@@ -242,7 +242,7 @@ export default function Team() {
         />
 
         <div className="section-content">
-          <div className="grid items-stretch gap-5 lg:grid-cols-2 lg:gap-6">
+          <div className="grid items-stretch gap-5 md:grid-cols-2 md:gap-6">
             {teamMembers.map((member, index) => (
               <TeamMemberCard
                 key={member.id}
@@ -261,7 +261,7 @@ export default function Team() {
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           >
             <div className="pointer-events-none absolute -top-16 right-0 h-40 w-40 rounded-full bg-accent/10 blur-3xl" />
-            <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
               <div className="max-w-2xl">
                 <p className="type-eyebrow text-accent">Start here</p>
                 <p className="mt-2 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
@@ -273,17 +273,17 @@ export default function Team() {
                 </p>
               </div>
 
-              <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
+              <div className="flex w-full shrink-0 flex-col gap-3 sm:w-auto sm:flex-row">
                 <a
                   href="#contact"
-                  className="group inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-medium text-inverse-foreground shadow-sm transition-all hover:bg-accent-light"
+                  className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-medium text-inverse-foreground shadow-sm transition-all hover:bg-accent-light sm:w-auto"
                 >
                   Get in touch
                   <IconArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </a>
                 <a
                   href="#process"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-white px-6 py-3 text-sm font-medium text-foreground transition-all hover:border-accent/30 hover:text-accent"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-white px-6 py-3 text-sm font-medium text-foreground transition-all hover:border-accent/30 hover:text-accent sm:w-auto"
                 >
                   See how we work
                 </a>

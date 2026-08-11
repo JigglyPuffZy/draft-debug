@@ -267,7 +267,7 @@ function ResearchPanel() {
         icon={ResearchIcon}
       />
 
-      <div className="grid gap-4 p-6 sm:grid-cols-3 sm:p-8">
+      <div className="grid gap-4 p-6 sm:grid-cols-2 sm:p-8 lg:grid-cols-3">
         {researchCategories.map((category, index) => {
           const Icon = category.icon
           return (

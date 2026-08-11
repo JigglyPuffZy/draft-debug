@@ -433,7 +433,7 @@ function PortfolioFilters({
 }) {
   return (
     <div
-      className="relative mx-auto flex w-full max-w-2xl rounded-2xl border border-border bg-elevated p-1.5 shadow-sm"
+      className="relative mx-auto flex w-full max-w-2xl flex-col gap-1.5 rounded-2xl border border-border bg-elevated p-1.5 shadow-sm sm:flex-row"
       role="tablist"
       aria-label="Filter portfolio projects"
     >
@@ -449,7 +449,7 @@ function PortfolioFilters({
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(item.value)}
-            className={`relative flex flex-1 flex-col items-center justify-center gap-1 rounded-xl px-3 py-3 text-center transition-colors sm:px-4 ${
+            className={`relative flex w-full flex-1 flex-col items-center justify-center gap-1 rounded-xl px-3 py-3 text-center transition-colors sm:px-4 ${
               isActive ? 'text-foreground' : 'text-muted hover:text-foreground/80'
             }`}
           >
@@ -461,7 +461,7 @@ function PortfolioFilters({
                 aria-hidden="true"
               />
             )}
-            <span className="relative z-10 flex items-center gap-2">
+            <span className="relative z-10 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
               <Icon
                 className={`h-4 w-4 shrink-0 ${isActive ? 'text-accent' : 'text-accent/55'}`}
               />

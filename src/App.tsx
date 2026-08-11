@@ -22,7 +22,7 @@ function App() {
         Skip to main content
       </a>
       <Navbar />
-      <main id="main-content">
+      <main id="main-content" className="min-w-0 overflow-x-clip">
         <Hero />
         <About />
         <Services />

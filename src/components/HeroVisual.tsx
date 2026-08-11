@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { serviceIcons, IconCheck } from './Icons'
 import { CodeTypewriter, ResearchDocumentTyping } from './HeroVisualTyping'
 
@@ -7,6 +7,8 @@ const ResearchIcon = serviceIcons.research
 const WebIcon = serviceIcons.web
 
 const SWAP_INTERVAL_MS = 10000
+
+type HeroDivision = 'research' | 'development'
 
 const swapSpring = {
   type: 'spring' as const,
@@ -90,11 +92,11 @@ const frontPose = {
 
 const backPose = {
   x: 0,
-  y: 24,
-  rotate: -3,
-  scale: 0.88,
-  opacity: 0.38,
-  filter: 'blur(5px)',
+  y: 18,
+  rotate: -2,
+  scale: 0.9,
+  opacity: 0.5,
+  filter: 'blur(3px)',
 }
 
 function swapTransition(isFront: boolean) {
@@ -109,23 +111,123 @@ function swapTransition(isFront: boolean) {
   }
 }
 
+function HeroDivisionSwitcher({
+  active,
+  onChange,
+  swapKey,
+  autoPlay,
+}: {
+  active: HeroDivision
+  onChange: (division: HeroDivision) => void
+  swapKey: number
+  autoPlay: boolean
+}) {
+  const devInFront = active === 'development'
+
+  return (
+    <div className="flex w-full flex-col gap-2 sm:w-auto sm:min-w-[15.5rem] sm:items-center">
+      <div
+        className="relative grid w-full grid-cols-2 rounded-xl border border-border/80 bg-surface p-1 shadow-sm sm:w-[15.5rem] sm:rounded-full"
+        role="tablist"
+        aria-label="Preview service focus"
+      >
+        <motion.span
+          layout
+          className="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-accent/20 shadow-[inset_0_0_0_1px_rgba(30,92,69,0.18)] sm:rounded-full"
+          animate={{ x: devInFront ? '100%' : '0%' }}
+          transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+          aria-hidden="true"
+        />
+
+        {(
+          [
+            { id: 'research' as const, label: 'Research', shortLabel: 'Research' },
+            { id: 'development' as const, label: 'Development', shortLabel: 'Dev' },
+          ] as const
+        ).map((option) => {
+          const isActive = active === option.id
+
+          return (
+            <button
+              key={option.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => onChange(option.id)}
+              className={`relative z-10 min-h-10 rounded-lg px-2 py-2 text-center text-[11px] font-semibold tracking-[0.12em] uppercase transition-colors sm:min-h-0 sm:rounded-full sm:px-3 sm:py-1.5 sm:text-xs ${
+                isActive
+                  ? 'text-accent'
+                  : 'text-foreground/55 hover:text-foreground/75'
+              }`}
+            >
+              <span className="sm:hidden">{option.shortLabel}</span>
+              <span className="hidden sm:inline">{option.label}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      {autoPlay && (
+        <div
+          className="h-1 w-full overflow-hidden rounded-full bg-border/70 sm:w-24"
+          aria-hidden="true"
+        >
+          <motion.div
+            key={swapKey}
+            className="h-full rounded-full bg-gradient-to-r from-accent/80 via-accent to-accent-light"
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{
+              duration: SWAP_INTERVAL_MS / 1000,
+              ease: 'linear',
+            }}
+            style={{ transformOrigin: 'left' }}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function HeroVisual() {
+  const reducedMotion = useReducedMotion()
   const [devInFront, setDevInFront] = useState(false)
   const [swapKey, setSwapKey] = useState(0)
+  const intervalRef = useRef<number | null>(null)
 
-  useEffect(() => {
-    const id = window.setInterval(() => {
+  const restartAutoSwap = useCallback(() => {
+    if (intervalRef.current) {
+      window.clearInterval(intervalRef.current)
+    }
+
+    if (reducedMotion) return
+
+    intervalRef.current = window.setInterval(() => {
       setDevInFront((prev) => !prev)
       setSwapKey((prev) => prev + 1)
     }, SWAP_INTERVAL_MS)
+  }, [reducedMotion])
 
-    return () => window.clearInterval(id)
-  }, [])
+  useEffect(() => {
+    restartAutoSwap()
+    return () => {
+      if (intervalRef.current) {
+        window.clearInterval(intervalRef.current)
+      }
+    }
+  }, [restartAutoSwap])
+
+  const handleDivisionChange = (division: HeroDivision) => {
+    setDevInFront(division === 'development')
+    setSwapKey((prev) => prev + 1)
+    restartAutoSwap()
+  }
 
   const researchInFront = !devInFront
+  const activeDivision: HeroDivision = devInFront ? 'development' : 'research'
 
   return (
-    <div className="relative mx-auto w-full" aria-hidden="true">
+    <div className="relative mx-auto w-full">
       <motion.div
         className="absolute -inset-3 rounded-[1.5rem] bg-gradient-to-br from-accent/20 via-accent/5 to-transparent blur-2xl"
         animate={{ opacity: [0.45, 0.75, 0.45] }}
@@ -142,60 +244,31 @@ export default function HeroVisual() {
           aria-hidden="true"
         />
 
-        <div className="flex items-center justify-between gap-3 border-b border-border/60 px-4 py-2.5 sm:px-5">
-          <div className="flex items-center gap-1" aria-hidden="true">
-            <span className="h-2 w-2 rounded-full bg-red-400/70" />
-            <span className="h-2 w-2 rounded-full bg-amber-400/70" />
-            <span className="h-2 w-2 rounded-full bg-accent/50" />
-          </div>
+        <div className="border-b border-border/60 px-4 py-3 sm:px-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center justify-between gap-3 sm:justify-start">
+              <div className="flex items-center gap-1.5" aria-hidden="true">
+                <span className="h-2.5 w-2.5 rounded-full bg-red-400/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-accent/70" />
+              </div>
 
-          <div className="flex flex-col items-center gap-1.5">
-            <div className="relative flex rounded-full border border-border bg-surface p-0.5 shadow-sm">
-              <motion.span
-                layout
-                className="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-accent-muted shadow-sm"
-                animate={{ x: devInFront ? '100%' : '0%' }}
-                transition={{ type: 'spring', stiffness: 200, damping: 28 }}
-                aria-hidden="true"
-              />
-              <span
-                className={`relative z-10 px-2.5 py-0.5 type-eyebrow text-[0.65rem] transition-colors sm:px-3 ${
-                  researchInFront ? 'text-accent' : 'text-muted'
-                }`}
-              >
-                Research
-              </span>
-              <span
-                className={`relative z-10 px-2.5 py-0.5 type-eyebrow text-[0.65rem] transition-colors sm:px-3 ${
-                  devInFront ? 'text-accent' : 'text-muted'
-                }`}
-              >
-                Development
-              </span>
+              <span className="type-label text-[10px] sm:hidden">dNd studio</span>
             </div>
 
-            <div className="h-0.5 w-20 overflow-hidden rounded-full bg-border/80">
-              <motion.div
-                key={swapKey}
-                className="h-full rounded-full bg-gradient-to-r from-accent/70 via-accent to-accent-light"
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{
-                  duration: SWAP_INTERVAL_MS / 1000,
-                  ease: 'linear',
-                }}
-                style={{ transformOrigin: 'left' }}
-              />
-            </div>
-          </div>
+            <HeroDivisionSwitcher
+              active={activeDivision}
+              onChange={handleDivisionChange}
+              swapKey={swapKey}
+              autoPlay={!reducedMotion}
+            />
 
-          <span className="type-label hidden sm:block">
-            dNd
-          </span>
+            <span className="type-label hidden text-xs sm:block">dNd studio</span>
+          </div>
         </div>
 
-        <div className="relative px-5 py-6 sm:px-6">
-          <div className="relative mb-2 min-h-[290px] sm:min-h-[310px]">
+        <div className="relative px-4 py-5 sm:px-6 sm:py-6">
+          <div className="relative mb-2 min-h-[300px] sm:min-h-[310px]">
             <motion.div
               className={`absolute top-0 overflow-hidden rounded-xl border bg-surface p-4 will-change-transform ${
                 researchInFront ? 'right-0 w-[96%]' : 'left-0 w-[90%] pointer-events-none'
@@ -305,7 +378,7 @@ export default function HeroVisual() {
             />
           </div>
 
-          <div className="relative z-10 mt-8 grid gap-3 sm:grid-cols-2">
+          <div className="relative z-10 mt-6 grid gap-3 sm:mt-8 sm:grid-cols-2">
             <div
               className={`group rounded-lg border bg-surface/90 p-3.5 transition-colors hover:border-accent/25 hover:bg-accent-muted/20 ${
                 researchInFront

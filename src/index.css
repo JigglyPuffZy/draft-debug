@@ -39,10 +39,11 @@
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
     font-family: var(--font-sans);
+    overflow-x: clip;
   }
 
   body {
-    @apply bg-surface font-sans text-base text-foreground antialiased;
+    @apply min-h-screen overflow-x-clip bg-surface font-sans text-base text-foreground antialiased;
     transition:
       background-color 0.35s ease,
       color 0.35s ease;
@@ -62,15 +63,15 @@
 
 @layer utilities {
   .section-padding {
-    @apply px-5 py-16 sm:px-8 lg:px-12;
+    @apply px-4 py-14 sm:px-8 sm:py-16 md:px-10 lg:px-12 lg:py-20;
   }
 
   .section-content {
-    @apply mt-10;
+    @apply mt-8 sm:mt-10;
   }
 
   .section-grid {
-    @apply gap-6;
+    @apply gap-5 sm:gap-6;
   }
 
   .type-eyebrow {
@@ -90,7 +91,7 @@
   }
 
   .container-narrow {
-    @apply mx-auto max-w-6xl;
+    @apply mx-auto w-full max-w-6xl min-w-0;
   }
 
   .reveal {
