@@ -36,7 +36,7 @@ export const memberProfiles: Record<string, MemberProfile> = {
   'ralph-punzalan': {
     headline: 'Full-Stack Web Developer | UI/UX Designer | Video Editor',
     location: 'Centro, Santo Tomas, Isabela',
-    phone: '+63 945 333 86067',
+    phone: '(+63) 945 338 6067',
     email: 'ralphmatthewpunzalan23@gmail.com',
     portfolio: 'https://ralph-matthew-punzalan.vercel.app/',
     summary:
