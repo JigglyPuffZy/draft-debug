@@ -51,6 +51,14 @@ export function IconArrowRight({ className = 'w-4 h-4' }: { className?: string }
   )
 }
 
+export function IconArrowLeft({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <path d="M19 12H5M11 6l-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 export function IconArrowUp({ className = 'w-4 h-4' }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
@@ -166,6 +174,32 @@ export function IconLock({ className = 'w-6 h-6' }: { className?: string }) {
       <path d="M7 10V8a5 5 0 0110 0v2" strokeLinecap="round" />
       <rect x="5" y="10" width="14" height="11" rx="2" />
       <path d="M12 14v2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function IconQuote({ className = 'w-6 h-6' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M7.17 6A5.001 5.001 0 002 11c0 2.21 1.79 4 4 4 .55 0 1 .45 1 1v1.5c0 .83-.67 1.5-1.5 1.5C3.01 19 0 15.99 0 12.17 0 8.82 2.69 6.06 6 5.17V6zm12 0a5.001 5.001 0 00-5.17 5c0 2.21 1.79 4 4 4 .55 0 1 .45 1 1v1.5c0 .83-.67 1.5-1.5 1.5-3.31 0-6.33-3.01-6.33-6.83 0-3.35 2.69-6.11 6-6.94V6z" />
+    </svg>
+  )
+}
+
+export function IconStar({ className = 'w-4 h-4', filled = true }: { className?: string; filled?: boolean }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="1.5"
+      aria-hidden="true"
+    >
+      <path
+        d="M12 3.5l2.55 5.17 5.7.83-4.12 4.02.97 5.67L12 16.9l-5.1 2.69.97-5.67-4.12-4.02 5.7-.83L12 3.5z"
+        strokeLinejoin="round"
+      />
     </svg>
   )
 }

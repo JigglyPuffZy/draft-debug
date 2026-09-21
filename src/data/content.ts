@@ -6,6 +6,7 @@ export const navLinks = [
   { label: 'Process', href: '#process' },
   { label: 'Team', href: '#team' },
   { label: 'FAQ', href: '#faq' },
+  { label: 'Feedback', href: '#feedback' },
   { label: 'Contact', href: '#contact' },
 ] as const
 
@@ -117,6 +118,57 @@ export type PortfolioProject = {
 
 export const portfolioProjects: PortfolioProject[] = [
   {
+    id: 'catcal',
+    title: 'CatCal',
+    type: 'Mobile Application',
+    category: 'development' as const,
+    tech: 'React Native · QR Tags · Nutrition Tracking · MER Coefficients',
+    images: [
+      {
+        label: 'Mobile',
+        src: '/portfolio/catcal.png',
+        alt: 'CatCal mobile app for smart cat nutrition with QR collar tags, meal tracking, and MER-based calorie plans',
+      },
+    ],
+    description:
+      'Smart nutrition for every cat — a mobile app for registering cats, scanning QR collar tags, tracking meals, and building calorie plans using MER-based health and activity coefficients.',
+    accent: '#15803d',
+  },
+  {
+    id: 'hiraya',
+    title: 'Hiraya',
+    type: 'Mobile Application',
+    category: 'development' as const,
+    tech: 'React Native · WBGT Monitoring · Heat Risk Scoring · Health Profiles',
+    images: [
+      {
+        label: 'Mobile',
+        src: '/portfolio/hiraya.png',
+        alt: 'Hiraya mobile app for smart heat safety in Tuguegarao with WBGT monitoring, health profiles, and daily check-ins',
+      },
+    ],
+    description:
+      'Smart heat safety for Tuguegarao — a mobile app that tracks WBGT levels, personalizes heat-stroke risk scores from health profiles, and guides daily check-ins using live weather data.',
+    accent: '#ea580c',
+  },
+  {
+    id: 'initify',
+    title: 'Initify',
+    type: 'Mobile Application',
+    category: 'development' as const,
+    tech: 'React Native · Heat Risk Alerts · Emergency Hotline · Health Check-ins',
+    images: [
+      {
+        label: 'Mobile',
+        src: '/portfolio/initify.png',
+        alt: 'Initify mobile decision-support app for Tuguegarao City with heat-risk alerts, emergency hotline, and health check-ins',
+      },
+    ],
+    description:
+      'Mobile decision-support for Tuguegarao City — heat-risk alerts, personalized health assessments, emergency hotline access, and quick safety check-ins in English, Filipino, and Taglish.',
+    accent: '#2563eb',
+  },
+  {
     id: 'vtrack',
     title: 'VTrack',
     type: 'Web & Mobile Application',
@@ -195,6 +247,21 @@ export const portfolioProjects: PortfolioProject[] = [
     accent: '#15803d',
   },
 ]
+
+export function getPortfolioPreviewSrc(projectId: string): string | undefined {
+  const project = portfolioProjects.find((item) => item.id === projectId)
+  return project?.images.find((image) => image.src)?.src
+}
+
+export function getPortfolioProjectMeta(projectId: string) {
+  const project = portfolioProjects.find((item) => item.id === projectId)
+
+  return {
+    previewSrc: project?.images.find((image) => image.src)?.src,
+    accent: project?.accent ?? '#1e5c45',
+    title: project?.title ?? projectId,
+  }
+}
 
 export const processSteps = [
   {
@@ -310,6 +377,52 @@ export const faqs = [
       'Send a message through the contact form with your project type, timeline, budget if you have one, and a short description.',
   },
 ] as const
+
+export type ProjectFeedback = {
+  id: string
+  project: string
+  quote: string
+  rating: number
+  achievement?: {
+    placement: string
+    event: string
+    fairCategory: string
+  }
+}
+
+export const projectFeedback: ProjectFeedback[] = [
+  {
+    id: 'catcal',
+    project: 'CatCal',
+    quote:
+      'The service is good, great at communication, very professional, fast, and super easy to deal with.',
+    rating: 5,
+  },
+  {
+    id: 'hiraya',
+    project: 'Hiraya',
+    quote:
+      'Good evening po! I would like to share my feedback regarding your service as our research consultant. First of all, thank you po for always being accommodating and patient with us throughout the research process. I really appreciate how you listen to our concerns and suggestions, especially whenever we have alterations or changes that we want to make sa app. You always take the time to consider our requests and give us suggestions on how we can improve them. I also appreciate your feedback regarding our research, especially when there are parts that need clarification or further improvement. One thing I think we can improve pa po is the communication and follow-up regarding the requested changes, para mas mabilis namin ma-implement and ma-check yung revisions. Overall, malaking help po yung guidance, patience, and support ninyo in improving our research and our app. Thank you so much po!',
+    rating: 5,
+    achievement: {
+      placement: '4th Place',
+      event: 'STEM Innovation Expo',
+      fairCategory: 'STEM Innovation Expo',
+    },
+  },
+  {
+    id: 'initify',
+    project: 'Initify',
+    quote:
+      'Biggest thanks to our research consultants, which has been very helpful, approachable, and knowledgeable throughout our research process. We are grateful that guided us clearly from Chapter 1 to Chapter 5, explained parts we didn\'t understand, and gave us constructive corrections on time. We really appreciate your patience and support. We love you po yiee 🫶🫶🫶🫶',
+    rating: 5,
+    achievement: {
+      placement: '4th Place',
+      event: 'Division Science Technology Fair',
+      fairCategory: 'Robotics & Intelligent Machines',
+    },
+  },
+]
 
 export const projectTypes = [
   'Research Support',

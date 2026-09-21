@@ -110,7 +110,7 @@ function PlatformToggle({
 
   return (
     <div
-      className="relative flex rounded-full border border-white/20 bg-black/40 p-1 backdrop-blur-md"
+      className="relative flex shrink-0 rounded-full border border-white/20 bg-black/40 p-0.5 backdrop-blur-md sm:p-1"
       role="tablist"
       aria-label="Switch between web and mobile preview"
       onClick={(event) => event.stopPropagation()}
@@ -128,7 +128,7 @@ function PlatformToggle({
             aria-selected={isActive}
             aria-label={`View ${item.label} version${item.locked || !item.src ? ' (limited preview)' : ''}`}
             onClick={() => onChange(index)}
-            className={`relative flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-colors sm:px-3.5 sm:text-xs ${
+            className={`relative flex min-h-9 min-w-9 items-center justify-center gap-1 rounded-full px-2.5 py-2 text-[11px] font-semibold transition-colors sm:min-h-0 sm:min-w-0 sm:px-3.5 sm:py-1.5 sm:text-xs ${
               isActive ? 'text-foreground' : 'text-white/75 hover:text-white'
             }`}
           >
@@ -141,7 +141,7 @@ function PlatformToggle({
               />
             )}
             <Icon className="relative z-10 h-3.5 w-3.5" />
-            <span className="relative z-10">{item.label}</span>
+            <span className="relative z-10 hidden sm:inline">{item.label}</span>
           </button>
         )
       })}
@@ -176,7 +176,7 @@ function ProjectVisual({
     activeImage?.label === 'Mobile' ? serviceIcons.mobile : serviceIcons.web
 
   return (
-    <div className="relative min-h-[13rem] overflow-hidden sm:min-h-[15rem]">
+    <div className="relative aspect-[16/10] overflow-hidden sm:aspect-[5/3]">
       <AnimatePresence mode="wait">
         {hasPreviewImage ? (
           <motion.img
@@ -187,7 +187,7 @@ function ProjectVisual({
             animate={{ opacity: 1, scale: locked ? 1.05 : 1 }}
             exit={{ opacity: 0, scale: 0.98 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className={`absolute inset-0 h-full w-full object-cover object-center ${
+            className={`absolute inset-0 h-full w-full object-cover object-[center_top] sm:object-center ${
               locked ? 'scale-105 blur-sm brightness-[0.55] saturate-75' : ''
             }`}
             loading="lazy"
@@ -230,8 +230,8 @@ function ProjectVisual({
         aria-hidden="true"
       />
 
-      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4 sm:p-5">
-        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/15 text-white backdrop-blur-sm">
+      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 sm:gap-3 sm:p-5">
+        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/15 text-white backdrop-blur-sm sm:h-10 sm:w-10">
           <Icon className="h-4 w-4" />
         </span>
 
@@ -257,15 +257,15 @@ function ProjectVisual({
         )}
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 sm:p-5">
-        <p className="text-[11px] font-semibold tracking-[0.14em] text-white/75 uppercase">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 sm:p-5">
+        <p className="text-[10px] font-semibold tracking-[0.14em] text-white/75 uppercase sm:text-[11px]">
           {locked
             ? 'Private preview'
             : hasPreviewImage
               ? `${activeImage.label} preview`
               : `${activeImage.label} locked`}
         </p>
-        <h3 className="mt-1.5 text-xl font-semibold tracking-tight text-white sm:text-2xl">
+        <h3 className="mt-1 text-lg font-semibold tracking-tight text-white sm:mt-1.5 sm:text-2xl">
           {title}
         </h3>
       </div>
@@ -289,7 +289,7 @@ function ProjectCard({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.98 }}
       transition={{ duration: 0.35, delay: index * 0.04, ease: [0.22, 1, 0.36, 1] }}
-      className="group overflow-hidden rounded-3xl border border-border bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent/20 hover:shadow-xl hover:shadow-accent/8"
+      className="group overflow-hidden rounded-2xl border border-border bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent/20 hover:shadow-xl hover:shadow-accent/8 sm:rounded-3xl"
     >
       <ProjectVisual
         projectId={project.id}
@@ -301,10 +301,10 @@ function ProjectCard({
         lockedReason={project.lockedReason}
       />
 
-      <div className="border-t border-border/80 bg-gradient-to-b from-white to-elevated/40 p-5 sm:p-6">
+      <div className="border-t border-border/80 bg-gradient-to-b from-white to-elevated/40 p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className="rounded-lg px-2.5 py-1 text-[11px] font-semibold"
+            className="rounded-lg px-2.5 py-1 text-[10px] font-semibold sm:text-[11px]"
             style={{
               backgroundColor: `${project.accent}12`,
               color: project.accent,
@@ -314,15 +314,15 @@ function ProjectCard({
           </span>
         </div>
 
-        <p className="mt-4 text-sm leading-relaxed text-muted sm:text-[0.95rem]">
+        <p className="mt-3 text-sm leading-relaxed text-muted sm:mt-4 sm:text-[0.95rem]">
           {project.description}
         </p>
 
-        <ul className="mt-4 flex flex-wrap gap-1.5">
+        <ul className="mt-3 flex flex-wrap gap-1.5 sm:mt-4">
           {tags.map((tag) => (
             <li
               key={tag}
-              className="rounded-lg border border-border/70 bg-elevated/60 px-2.5 py-1 text-[11px] font-medium text-foreground/75"
+              className="rounded-lg border border-border/70 bg-elevated/60 px-2 py-0.5 text-[10px] font-medium text-foreground/75 sm:px-2.5 sm:py-1 sm:text-[11px]"
             >
               {tag}
             </li>
@@ -331,7 +331,7 @@ function ProjectCard({
 
         <a
           href="#contact"
-          className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-accent transition-colors group-hover:text-accent-light"
+          className="mt-4 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-accent transition-colors group-hover:text-accent-light sm:mt-5"
         >
           Discuss a similar project
           <IconArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -433,7 +433,7 @@ function PortfolioFilters({
 }) {
   return (
     <div
-      className="relative mx-auto flex w-full max-w-2xl flex-col gap-1.5 rounded-2xl border border-border bg-elevated p-1.5 shadow-sm sm:flex-row"
+      className="grid w-full grid-cols-3 gap-1 rounded-2xl border border-border bg-elevated p-1 shadow-sm sm:mx-auto sm:max-w-2xl sm:gap-1.5 sm:p-1.5"
       role="tablist"
       aria-label="Filter portfolio projects"
     >
@@ -449,7 +449,7 @@ function PortfolioFilters({
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(item.value)}
-            className={`relative flex w-full flex-1 flex-col items-center justify-center gap-1 rounded-xl px-3 py-3 text-center transition-colors sm:px-4 ${
+            className={`relative flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2.5 text-center transition-colors sm:min-h-[4.5rem] sm:gap-1.5 sm:px-4 sm:py-3 ${
               isActive ? 'text-foreground' : 'text-muted hover:text-foreground/80'
             }`}
           >
@@ -461,26 +461,28 @@ function PortfolioFilters({
                 aria-hidden="true"
               />
             )}
-            <span className="relative z-10 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+            <span className="relative z-10 flex flex-col items-center gap-1">
               <Icon
                 className={`h-4 w-4 shrink-0 ${isActive ? 'text-accent' : 'text-accent/55'}`}
               />
-              <span className="text-sm font-medium sm:hidden">{item.shortLabel}</span>
-              <span className="hidden text-sm font-medium sm:inline">{item.label}</span>
+              <span className="text-xs font-medium leading-none sm:text-sm">
+                <span className="sm:hidden">{item.shortLabel}</span>
+                <span className="hidden sm:inline">{item.label}</span>
+              </span>
               {isResearch ? (
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-semibold sm:px-2 sm:text-[10px] ${
                     isActive
                       ? 'bg-accent/10 text-accent'
                       : 'bg-elevated-2 text-muted'
                   }`}
                 >
-                  <IconLock className="h-3 w-3" />
-                  Private
+                  <IconLock className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                  <span className="hidden sm:inline">Private</span>
                 </span>
               ) : (
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold sm:px-2 sm:text-[10px] ${
                     isActive
                       ? 'bg-accent/10 text-accent'
                       : 'bg-elevated-2 text-muted'
@@ -490,7 +492,7 @@ function PortfolioFilters({
                 </span>
               )}
             </span>
-            <span className="relative z-10 hidden text-[11px] text-muted sm:block">
+            <span className="relative z-10 hidden text-[11px] leading-snug text-muted sm:block">
               {isResearch ? 'Confidential paper-based work' : item.description}
             </span>
           </button>
@@ -531,26 +533,23 @@ export default function Portfolio() {
         aria-hidden="true"
       />
 
-      <div className="container-narrow relative section-padding">
-        <div className="mx-auto max-w-3xl text-center">
-          <SectionHeader
-            id="portfolio-heading"
-            label="Portfolio"
-            title="Our work"
-            description="Selected software projects across mobile apps, web platforms, and e-commerce builds."
-            align="center"
-          />
-        </div>
+      <div className="container-narrow relative isolate section-padding">
+        <SectionHeader
+          id="portfolio-heading"
+          label="Portfolio"
+          title="Our work"
+          description="Selected software projects across mobile apps, web platforms, and research-backed builds."
+        />
 
-        <div className="section-content space-y-8">
+        <div className="section-content space-y-5 sm:space-y-8">
           <PortfolioFilters filter={filter} onChange={setFilter} counts={counts} />
 
           <motion.div
             key={filter}
             {...panelMotion}
-            className="rounded-3xl border border-border/80 bg-white/70 p-4 shadow-sm backdrop-blur-sm sm:p-5"
+            className="rounded-2xl border border-border/80 bg-white/80 p-3 shadow-sm backdrop-blur-sm sm:rounded-3xl sm:bg-white/70 sm:p-5"
           >
-            <div className="mb-5 flex flex-col gap-3 border-b border-border/80 pb-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mb-4 hidden border-b border-border/80 pb-4 sm:mb-5 sm:flex sm:items-center sm:justify-between sm:pb-5">
               <div>
                 <p className="type-eyebrow text-accent">{activeFilter.label}</p>
                 <p className="mt-1 text-sm text-muted">
@@ -572,11 +571,23 @@ export default function Portfolio() {
               </p>
             </div>
 
+            <p className="mb-4 text-xs font-medium text-muted sm:hidden">
+              {filter === 'research' && filtered.length === 0
+                ? 'Research portfolio is locked for privacy'
+                : (
+                  <>
+                    Showing{' '}
+                    <span className="text-accent">{filtered.length}</span> of{' '}
+                    {portfolioProjects.length} projects
+                  </>
+                )}
+            </p>
+
             <AnimatePresence mode="popLayout">
               {filtered.length > 0 ? (
                 <motion.div
                   layout
-                  className="grid gap-5 sm:grid-cols-2 lg:gap-6"
+                  className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:gap-6"
                 >
                   {filtered.map((project, index) => (
                     <ProjectCard key={project.id} project={project} index={index} />
@@ -597,7 +608,7 @@ export default function Portfolio() {
             </AnimatePresence>
           </motion.div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
             {[
               {
                 title: 'Clear deliverables',
@@ -614,7 +625,7 @@ export default function Portfolio() {
             ].map((item, index) => (
               <motion.div
                 key={item.title}
-                className="rounded-2xl border border-border bg-white/80 p-5 shadow-sm"
+                className="rounded-2xl border border-border bg-white/80 p-4 shadow-sm sm:p-5"
                 initial={{ opacity: 0, y: 14 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
@@ -636,7 +647,7 @@ export default function Portfolio() {
           </div>
 
           <motion.div
-            className="relative overflow-hidden rounded-3xl border border-accent/15 bg-gradient-to-br from-accent-muted/55 via-white to-elevated px-6 py-8 sm:px-10 sm:py-10"
+            className="relative overflow-hidden rounded-2xl border border-accent/15 bg-gradient-to-br from-accent-muted/55 via-white to-elevated px-5 py-7 sm:rounded-3xl sm:px-10 sm:py-10"
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}

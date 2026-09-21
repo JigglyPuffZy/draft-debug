@@ -7,6 +7,7 @@ import Portfolio from './components/Portfolio'
 import Process from './components/Process'
 import Team from './components/Team'
 import FAQ from './components/FAQ'
+import Feedback from './components/Feedback'
 import Contact from './components/Contact'
 import Footer from './components/Footer'
 
@@ -30,6 +31,7 @@ function App() {
         <Process />
         <Team />
         <FAQ />
+        <Feedback />
         <Contact />
       </main>
       <Footer />
