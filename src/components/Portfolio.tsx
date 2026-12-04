@@ -1,147 +1,97 @@
-import { useMemo, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import { portfolioProjects, type PortfolioPlatformPreview, type PortfolioProject } from '../data/content'
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import {
+  AnimatePresence,
+  motion,
+  type MotionValue,
+  useMotionValue,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion'
+import {
+  portfolioProjects,
+  type PortfolioPlatformPreview,
+  type PortfolioProject,
+} from '../data/content'
 import { IconArrowRight, IconCheck, IconLock, serviceIcons } from './Icons'
-import SectionHeader from './SectionHeader'
+import EditorialHeader from './EditorialHeader'
+import PortfolioVisual from './PortfolioVisual'
+import PortfolioLightbox from './PortfolioLightbox'
+
+const ease = [0.22, 1, 0.36, 1] as const
 
 type Filter = 'all' | 'development' | 'research'
 
-const filters: {
-  label: string
-  shortLabel: string
-  value: Filter
-  icon: typeof serviceIcons.web
-  description: string
-}[] = [
-  {
-    label: 'All projects',
-    shortLabel: 'All',
-    value: 'all',
-    icon: serviceIcons.custom,
-    description: 'Research support and software development',
-  },
-  {
-    label: 'Development',
-    shortLabel: 'Dev',
-    value: 'development',
-    icon: serviceIcons.web,
-    description: 'Apps, websites, and dashboards',
-  },
-  {
-    label: 'Research Support',
-    shortLabel: 'Research',
-    value: 'research',
-    icon: serviceIcons.research,
-    description: 'Editing, methodology, and documentation',
-  },
+const filters: { label: string; value: Filter }[] = [
+  { label: 'All work', value: 'all' },
+  { label: 'Development', value: 'development' },
+  { label: 'Research', value: 'research' },
 ]
 
-const panelMotion = {
-  initial: { opacity: 0, y: 16 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -10 },
-  transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] as const },
-}
+const pad = (n: number) => String(n).padStart(2, '0')
 
-function parseTechTags(tech: string): string[] {
+function techTags(tech: string) {
   return tech
     .split('·')
-    .map((tag) => tag.trim())
+    .map((t) => t.trim())
     .filter(Boolean)
 }
 
-function getDefaultPlatformIndex(images: PortfolioPlatformPreview[]): number {
-  const previewIndex = images.findIndex((item) => item.src)
-  return previewIndex >= 0 ? previewIndex : 0
-}
+/* ------------------------------------------------------------------ */
+/*  Filter tabs                                                        */
+/* ------------------------------------------------------------------ */
 
-function PlatformLockedSlide({
-  platform,
-  reason,
-  accent,
-}: {
-  platform: string
-  reason?: string
-  accent: string
-}) {
-  const isMobile = platform.toLowerCase().includes('mobile')
-  const PlatformIcon = isMobile ? serviceIcons.mobile : serviceIcons.web
-
-  return (
-    <div
-      className="absolute inset-0 flex items-center justify-center"
-      style={{
-        background: `radial-gradient(circle at top, ${accent}28 0%, ${accent}08 45%, #0f172a 100%)`,
-      }}
-    >
-      <div className="mx-auto max-w-xs px-6 text-center">
-        <div className="relative mx-auto mb-4 flex h-16 w-16 items-center justify-center">
-          <span
-            className="absolute inset-0 rounded-2xl border border-white/10 bg-white/10"
-            aria-hidden="true"
-          />
-          <PlatformIcon className="relative h-7 w-7 text-white/85" />
-          <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-lg border border-white/20 bg-accent text-white shadow-lg">
-            <IconLock className="h-3.5 w-3.5" />
-          </span>
-        </div>
-        <p className="text-sm font-semibold text-white">{platform} preview locked</p>
-        <p className="mt-2 text-xs leading-relaxed text-white/70 sm:text-sm">
-          {reason ?? 'This view is not available in the public portfolio.'}
-        </p>
-      </div>
-    </div>
-  )
-}
-
-function PlatformToggle({
-  images,
-  activeIndex,
+function FilterTabs({
+  value,
   onChange,
-  layoutId,
+  counts,
 }: {
-  images: PortfolioPlatformPreview[]
-  activeIndex: number
-  onChange: (index: number) => void
-  layoutId: string
+  value: Filter
+  onChange: (f: Filter) => void
+  counts: Record<Filter, number>
 }) {
-  const WebIcon = serviceIcons.web
-  const MobileIcon = serviceIcons.mobile
-
   return (
     <div
-      className="relative flex shrink-0 rounded-full border border-white/20 bg-black/40 p-0.5 backdrop-blur-md sm:p-1"
+      className="flex w-full gap-1 overflow-x-auto rounded-full border border-border/80 bg-elevated/80 p-1 shadow-sm backdrop-blur sm:w-auto"
       role="tablist"
-      aria-label="Switch between web and mobile preview"
-      onClick={(event) => event.stopPropagation()}
+      aria-label="Filter portfolio projects"
     >
-      {images.map((item, index) => {
-        const isActive = activeIndex === index
-        const isMobile = item.label.toLowerCase().includes('mobile')
-        const Icon = isMobile ? MobileIcon : WebIcon
-
+      {filters.map((f) => {
+        const active = value === f.value
+        const isResearch = f.value === 'research'
         return (
           <button
-            key={item.label}
+            key={f.value}
             type="button"
             role="tab"
-            aria-selected={isActive}
-            aria-label={`View ${item.label} version${item.locked || !item.src ? ' (limited preview)' : ''}`}
-            onClick={() => onChange(index)}
-            className={`relative flex min-h-9 min-w-9 items-center justify-center gap-1 rounded-full px-2.5 py-2 text-[11px] font-semibold transition-colors sm:min-h-0 sm:min-w-0 sm:px-3.5 sm:py-1.5 sm:text-xs ${
-              isActive ? 'text-foreground' : 'text-white/75 hover:text-white'
+            aria-selected={active}
+            onClick={() => onChange(f.value)}
+            className={`relative flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:flex-none ${
+              active ? 'text-inverse-foreground' : 'text-muted hover:text-foreground'
             }`}
           >
-            {isActive && (
+            {active && (
               <motion.span
-                layoutId={layoutId}
-                className="absolute inset-0 rounded-full bg-white shadow-sm"
+                layoutId="pf-filter-pill"
+                className="absolute inset-0 rounded-full bg-accent shadow-md shadow-accent/25"
                 transition={{ type: 'spring', stiffness: 380, damping: 32 }}
                 aria-hidden="true"
               />
             )}
-            <Icon className="relative z-10 h-3.5 w-3.5" />
-            <span className="relative z-10 hidden sm:inline">{item.label}</span>
+            <span className="relative z-10">{f.label}</span>
+            <span
+              className={`relative z-10 inline-flex items-center rounded-full px-1.5 text-[10px] font-semibold tabular-nums ${
+                active ? 'bg-white/20 text-inverse-foreground' : 'bg-elevated-2 text-muted'
+              }`}
+            >
+              {isResearch && counts.research === 0 ? (
+                <IconLock className="my-0.5 h-3 w-3" />
+              ) : (
+                counts[f.value]
+              )}
+            </span>
           </button>
         )
       })}
@@ -149,542 +99,674 @@ function PlatformToggle({
   )
 }
 
-function ProjectVisual({
-  projectId,
-  title,
-  accent,
-  category,
-  images,
-  locked,
-  lockedReason,
+/* ------------------------------------------------------------------ */
+/*  Device frames                                                      */
+/* ------------------------------------------------------------------ */
+
+function slugHost(project: PortfolioProject) {
+  return `${project.id.replace(/[^a-z0-9]/g, '')}.app`
+}
+
+function DeviceShot({
+  project,
+  image,
+  className = '',
 }: {
-  projectId: string
-  title: string
-  accent: string
-  category: 'development' | 'research'
-  images: PortfolioPlatformPreview[]
-  locked?: boolean
-  lockedReason?: string
+  project: PortfolioProject
+  image: PortfolioPlatformPreview
+  className?: string
 }) {
-  const previewableImages = images.filter((item) => item.src)
-  const showPlatformToggle = previewableImages.length > 1
-  const [activeIndex, setActiveIndex] = useState(() => getDefaultPlatformIndex(images))
-  const Icon = category === 'development' ? serviceIcons.web : serviceIcons.research
-  const activeImage = images[activeIndex] ?? images[0]
-  const hasPreviewImage = Boolean(activeImage?.src)
-  const TopBadgeIcon =
-    activeImage?.label === 'Mobile' ? serviceIcons.mobile : serviceIcons.web
+  const locked = project.locked || image.locked || !image.src
+  const isWeb = image.label === 'Web'
+  const Icon = isWeb ? serviceIcons.web : serviceIcons.mobile
 
   return (
-    <div className="relative aspect-[16/10] overflow-hidden sm:aspect-[5/3]">
-      <AnimatePresence mode="wait">
-        {hasPreviewImage ? (
-          <motion.img
-            key={activeImage.src}
-            src={activeImage.src}
-            alt={activeImage.alt}
-            initial={{ opacity: 0, scale: locked ? 1.05 : 1.03 }}
-            animate={{ opacity: 1, scale: locked ? 1.05 : 1 }}
-            exit={{ opacity: 0, scale: 0.98 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className={`absolute inset-0 h-full w-full object-cover object-[center_top] sm:object-center ${
-              locked ? 'scale-105 blur-sm brightness-[0.55] saturate-75' : ''
+    <div
+      className={`overflow-hidden rounded-2xl bg-[#0f0f0f] shadow-[0_50px_90px_-35px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,255,255,0.14)] ${className}`}
+    >
+      {/* chrome */}
+      <div className="flex items-center gap-2 border-b border-white/10 bg-white/[0.04] px-3 py-2">
+        <span className="flex gap-1" aria-hidden="true">
+          <span className="h-2 w-2 rounded-full bg-red-400/80" />
+          <span className="h-2 w-2 rounded-full bg-amber-400/80" />
+          <span className="h-2 w-2 rounded-full bg-accent-light/80" />
+        </span>
+        <span className="mx-auto flex min-w-0 items-center gap-1.5 rounded-md bg-white/[0.06] px-2.5 py-0.5 text-[10px] text-white/55">
+          <Icon className="h-3 w-3 shrink-0" />
+          <span className="truncate">
+            {isWeb ? slugHost(project) : `${project.title} · ${image.label}`}
+          </span>
+        </span>
+      </div>
+      <div className="relative aspect-[5/3] overflow-hidden">
+        {image.src && (
+          <img
+            src={image.src}
+            alt={image.alt}
+            className={`absolute inset-0 h-full w-full object-cover ${
+              locked ? 'scale-105 blur-sm brightness-50' : ''
             }`}
             loading="lazy"
             decoding="async"
+            draggable={false}
           />
-        ) : (
-          <motion.div
-            key={`locked-${activeImage?.label ?? 'project'}`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-0"
-          >
-            <PlatformLockedSlide
-              platform={activeImage?.label ?? 'Project'}
-              reason={lockedReason ?? activeImage?.lockedReason}
-              accent={accent}
-            />
-          </motion.div>
         )}
-      </AnimatePresence>
-
-      {locked && hasPreviewImage && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#0f172a]/45 backdrop-blur-[1px]">
-          <div className="mx-auto max-w-xs px-6 text-center">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-accent text-white shadow-lg shadow-accent/30">
-              <IconLock className="h-6 w-6" />
+        {locked && (
+          <div className="absolute inset-0 flex items-center justify-center bg-inverse/60 text-center">
+            <div className="px-4">
+              <IconLock className="mx-auto h-6 w-6 text-accent-light" />
+              <p className="mt-2 text-sm font-semibold text-white">{image.label} preview locked</p>
             </div>
-            <p className="text-sm font-semibold text-white">Preview locked</p>
-            <p className="mt-2 text-xs leading-relaxed text-white/75 sm:text-sm">
-              {lockedReason ?? 'This preview is not available in the public portfolio.'}
-            </p>
           </div>
-        </div>
-      )}
-
-      <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0f172a]/90 via-[#0f172a]/20 to-transparent"
-        aria-hidden="true"
-      />
-
-      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 sm:gap-3 sm:p-5">
-        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/15 text-white backdrop-blur-sm sm:h-10 sm:w-10">
-          <Icon className="h-4 w-4" />
-        </span>
-
-        {showPlatformToggle ? (
-          <PlatformToggle
-            images={images}
-            activeIndex={activeIndex}
-            onChange={setActiveIndex}
-            layoutId={`portfolio-platform-${projectId}`}
-          />
-        ) : locked ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-3 py-1 text-[10px] font-semibold tracking-[0.12em] text-white uppercase backdrop-blur-sm">
-            <IconLock className="h-3.5 w-3.5" />
-            Locked
-          </span>
-        ) : (
-          <span className="rounded-full border border-white/20 bg-white/15 px-3 py-1 text-[10px] font-semibold tracking-[0.12em] text-white uppercase backdrop-blur-sm">
-            <span className="inline-flex items-center gap-1.5">
-              <TopBadgeIcon className="h-3.5 w-3.5" />
-              {activeImage.label}
-            </span>
-          </span>
         )}
-      </div>
-
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 sm:p-5">
-        <p className="text-[10px] font-semibold tracking-[0.14em] text-white/75 uppercase sm:text-[11px]">
-          {locked
-            ? 'Private preview'
-            : hasPreviewImage
-              ? `${activeImage.label} preview`
-              : `${activeImage.label} locked`}
-        </p>
-        <h3 className="mt-1 text-lg font-semibold tracking-tight text-white sm:mt-1.5 sm:text-2xl">
-          {title}
-        </h3>
+        <span
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-transparent"
+          aria-hidden="true"
+        />
       </div>
     </div>
   )
 }
 
-function ProjectCard({
+/* ------------------------------------------------------------------ */
+/*  Desktop: pinned horizontal gallery                                 */
+/* ------------------------------------------------------------------ */
+
+function GalleryPanel({
   project,
   index,
+  count,
+  progress,
+  onOpen,
+  onHover,
 }: {
   project: PortfolioProject
   index: number
+  count: number
+  progress: MotionValue<number>
+  onOpen: () => void
+  onHover: (on: boolean) => void
 }) {
-  const tags = parseTechTags(project.tech)
+  const span = count > 1 ? 1 / (count - 1) : 1
+  const center = index * span
+
+  // device reveal as the panel slides in
+  const clip = useTransform(
+    progress,
+    [center - span * 0.85, center - span * 0.1],
+    ['inset(12% 12% 12% 70% round 28px)', 'inset(0% 0% 0% 0% round 16px)'],
+  )
+  const devScale = useTransform(progress, [center - span, center, center + span], [0.9, 1, 0.94])
+  // title travels at a different speed than the track
+  const titleX = useTransform(progress, [center - span, center + span], ['22%', '-22%'])
+  const numY = useTransform(progress, [center - span, center + span], ['30%', '-30%'])
+
+  const [primary, secondary] = project.images
+  const tags = techTags(project.tech)
+  const platforms = project.images.map((i) => i.label).join(' + ')
 
   return (
-    <motion.article
-      layout
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.98 }}
-      transition={{ duration: 0.35, delay: index * 0.04, ease: [0.22, 1, 0.36, 1] }}
-      className="group overflow-hidden rounded-2xl border border-border bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent/20 hover:shadow-xl hover:shadow-accent/8 sm:rounded-3xl"
+    <article
+      className="relative h-[min(68vh,620px)] w-[min(82vw,1120px)] shrink-0 overflow-hidden rounded-[32px] bg-inverse text-inverse-foreground shadow-[0_60px_120px_-50px_rgba(20,20,20,0.7)]"
+      aria-label={`${project.title} — ${project.type}`}
     >
-      <ProjectVisual
-        projectId={project.id}
-        title={project.title}
-        accent={project.accent}
-        category={project.category}
-        images={project.images}
-        locked={project.locked}
-        lockedReason={project.lockedReason}
+      {/* accent atmosphere */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: `radial-gradient(70% 90% at 85% 10%, ${project.accent}b3 0%, ${project.accent}33 40%, transparent 72%), radial-gradient(50% 60% at 0% 100%, ${project.accent}40, transparent 70%)`,
+        }}
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(to_right,white_1px,transparent_1px),linear-gradient(to_bottom,white_1px,transparent_1px)] [background-size:48px_48px]"
+        aria-hidden="true"
+      />
+      <span
+        className="pointer-events-none absolute inset-0 rounded-[32px] ring-1 ring-white/10 ring-inset"
+        aria-hidden="true"
       />
 
-      <div className="border-t border-border/80 bg-gradient-to-b from-white to-elevated/40 p-4 sm:p-6">
+      {/* big index numeral */}
+      <motion.span
+        className="pointer-events-none absolute top-6 left-8 font-mono text-[7rem] leading-none font-semibold tracking-[-0.08em] text-transparent [-webkit-text-stroke:1px_rgba(245,245,244,0.18)]"
+        style={{ y: numY }}
+        aria-hidden="true"
+      >
+        {pad(index + 1)}
+      </motion.span>
+
+      {/* copy */}
+      <div className="absolute top-[25%] left-8 z-10 w-[32%] xl:left-10">
         <div className="flex flex-wrap items-center gap-2">
-          <span
-            className="rounded-lg px-2.5 py-1 text-[10px] font-semibold sm:text-[11px]"
-            style={{
-              backgroundColor: `${project.accent}12`,
-              color: project.accent,
-            }}
-          >
+          <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-semibold tracking-[0.14em] uppercase backdrop-blur">
             {project.type}
           </span>
+          <span className="rounded-full border border-white/15 px-3 py-1 text-[10px] font-semibold tracking-[0.14em] text-white/70 uppercase">
+            {platforms}
+          </span>
         </div>
-
-        <p className="mt-3 text-sm leading-relaxed text-muted sm:mt-4 sm:text-[0.95rem]">
+        <p className="mt-4 line-clamp-4 text-[15px] leading-relaxed text-inverse-foreground/80 xl:line-clamp-none xl:text-base">
           {project.description}
         </p>
-
-        <ul className="mt-3 flex flex-wrap gap-1.5 sm:mt-4">
-          {tags.map((tag) => (
+        <ul className="mt-4 hidden flex-wrap gap-1.5 xl:flex">
+          {tags.slice(0, 4).map((tag) => (
             <li
               key={tag}
-              className="rounded-lg border border-border/70 bg-elevated/60 px-2 py-0.5 text-[10px] font-medium text-foreground/75 sm:px-2.5 sm:py-1 sm:text-[11px]"
+              className="rounded-full bg-white/[0.08] px-2.5 py-1 text-[11px] text-inverse-foreground/80"
             >
               {tag}
             </li>
           ))}
         </ul>
-
         <a
           href="#contact"
-          className="mt-4 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-accent transition-colors group-hover:text-accent-light sm:mt-5"
+          className="group mt-6 inline-flex items-center gap-2 rounded-full bg-elevated px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-accent-muted"
         >
           Discuss a similar project
           <IconArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
         </a>
       </div>
-    </motion.article>
+
+      {/* devices */}
+      <motion.div
+        className="absolute top-[9%] right-[4%] z-10 w-[55%]"
+        style={{ clipPath: clip, scale: devScale }}
+      >
+        <button
+          type="button"
+          onClick={onOpen}
+          onPointerEnter={(e) => e.pointerType === 'mouse' && onHover(true)}
+          onPointerLeave={() => onHover(false)}
+          onFocus={() => onHover(false)}
+          aria-label={`Open ${project.title} preview`}
+          className={`relative block w-full cursor-none rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-light focus-visible:ring-offset-4 focus-visible:ring-offset-inverse ${
+            secondary ? 'pb-[20%]' : ''
+          }`}
+        >
+          {primary && (
+            <DeviceShot project={project} image={primary} className={secondary ? 'w-[88%]' : ''} />
+          )}
+          {secondary && (
+            <DeviceShot
+              project={project}
+              image={secondary}
+              className="absolute right-[2%] bottom-[2%] w-[50%] rotate-[1.5deg]"
+            />
+          )}
+        </button>
+      </motion.div>
+
+      {/* parallax title */}
+      <motion.h3
+        className="pointer-events-none absolute bottom-[4%] left-6 z-20 text-[clamp(3.5rem,7.5vw,7rem)] leading-[0.9] font-semibold tracking-[-0.055em] whitespace-nowrap text-inverse-foreground mix-blend-normal"
+        style={{ x: titleX }}
+      >
+        {project.title}
+      </motion.h3>
+    </article>
   )
 }
 
-function ResearchSupportPanel() {
+function EndPanel() {
   return (
-    <motion.div
-      {...panelMotion}
-      className="relative overflow-hidden rounded-2xl border border-accent/15 bg-gradient-to-br from-accent-muted/30 via-white to-elevated/60 p-5 sm:p-6"
+    <article className="relative flex h-[min(68vh,620px)] w-[min(52vw,640px)] shrink-0 flex-col justify-end overflow-hidden rounded-[32px] bg-gradient-to-br from-accent to-accent-light p-10 text-inverse-foreground">
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:linear-gradient(to_right,white_1px,transparent_1px),linear-gradient(to_bottom,white_1px,transparent_1px)] [background-size:48px_48px]"
+        aria-hidden="true"
+      />
+      <p className="relative text-xs font-semibold tracking-[0.18em] text-white/70 uppercase">
+        Next up
+      </p>
+      <p className="relative mt-3 text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.95] font-semibold tracking-[-0.045em]">
+        Your project could be next.
+      </p>
+      <p className="relative mt-4 max-w-sm text-base text-white/80">
+        A build, research support, or both — tell us what you need and we'll reply with a clear
+        next step.
+      </p>
+      <div className="relative mt-7 flex flex-wrap gap-3">
+        <a
+          href="#contact"
+          className="group inline-flex items-center gap-2 rounded-full bg-elevated px-5 py-3 text-sm font-semibold text-foreground transition-transform hover:-translate-y-0.5"
+        >
+          Start a project
+          <IconArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+        </a>
+        <a
+          href="#services"
+          className="inline-flex items-center gap-2 rounded-full border border-white/40 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+        >
+          View services
+        </a>
+      </div>
+    </article>
+  )
+}
+
+function PinnedGallery({
+  projects,
+  onOpen,
+}: {
+  projects: PortfolioProject[]
+  onOpen: (p: PortfolioProject) => void
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const [distance, setDistance] = useState(0)
+  const [active, setActive] = useState(0)
+  const [hover, setHover] = useState(false)
+
+  useEffect(() => {
+    const measure = () => {
+      const track = trackRef.current
+      if (!track) return
+      setDistance(Math.max(0, track.scrollWidth - window.innerWidth))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    if (trackRef.current) ro.observe(trackRef.current)
+    window.addEventListener('resize', measure)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [projects.length])
+
+  const { scrollYProgress } = useScroll({ target: wrapRef, offset: ['start start', 'end end'] })
+  const smooth = useSpring(scrollYProgress, { stiffness: 160, damping: 30, mass: 0.35 })
+  const x = useTransform(smooth, (v) => -v * distance)
+
+  // panel count incl. the closing panel
+  const count = projects.length + 1
+  useMotionValueEvent(scrollYProgress, 'change', (v) => {
+    const i = Math.min(projects.length - 1, Math.round(v * (count - 1)))
+    setActive((prev) => (prev === i ? prev : i))
+  })
+
+  // cursor pill
+  const px = useMotionValue(0)
+  const py = useMotionValue(0)
+  const spx = useSpring(px, { stiffness: 500, damping: 35 })
+  const spy = useSpring(py, { stiffness: 500, damping: 35 })
+  const onMove = (e: PointerEvent<HTMLDivElement>) => {
+    const r = stageRef.current?.getBoundingClientRect()
+    if (!r) return
+    px.set(e.clientX - r.left)
+    py.set(e.clientY - r.top)
+  }
+
+  return (
+    <div
+      ref={wrapRef}
+      className="relative hidden lg:block"
+      style={{ height: `calc(100vh + ${distance}px)` }}
     >
-      <div className="grid items-center gap-6 lg:grid-cols-2 lg:gap-8">
-        <div className="relative overflow-hidden rounded-2xl border border-border bg-white shadow-md">
-          <div className="relative aspect-[3/4] w-full sm:aspect-[4/5]">
-            <img
-              src="/portfolio/quiz-whirl-research-paper.png"
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-0 h-full w-full scale-105 object-cover object-top blur-md brightness-[0.55] saturate-75"
-              loading="lazy"
-              decoding="async"
-            />
-            <div className="absolute inset-0 flex items-center justify-center bg-[#0f172a]/45 backdrop-blur-[2px]">
-              <div className="mx-auto max-w-xs px-6 text-center">
-                <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-accent text-white shadow-lg shadow-accent/30">
-                  <IconLock className="h-6 w-6" />
-                </div>
-                <p className="text-sm font-semibold text-white">Research paper locked</p>
-                <p className="mt-2 text-xs leading-relaxed text-white/75 sm:text-sm">
-                  Client research work stays confidential to protect academic integrity and privacy.
-                </p>
-              </div>
+      <div
+        ref={stageRef}
+        className="sticky top-0 flex h-screen flex-col justify-center overflow-hidden pt-20"
+        onPointerMove={onMove}
+      >
+        {/* HUD */}
+        <div className="container-narrow mb-6 flex items-end justify-between gap-6 px-12">
+          <div className="flex items-end gap-3" aria-live="polite">
+            <div className="relative h-12 overflow-hidden">
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                  key={active}
+                  className="block font-mono text-5xl leading-none font-semibold tracking-tighter text-foreground"
+                  initial={{ y: '100%' }}
+                  animate={{ y: '0%' }}
+                  exit={{ y: '-100%' }}
+                  transition={{ duration: 0.45, ease }}
+                >
+                  {pad(active + 1)}
+                </motion.span>
+              </AnimatePresence>
             </div>
+            <span className="mb-1 font-mono text-sm text-muted">/ {pad(projects.length)}</span>
           </div>
-          <p className="flex items-center justify-center gap-1.5 border-t border-border bg-elevated/50 px-4 py-2.5 text-center text-xs font-medium text-muted">
-            <IconLock className="h-3.5 w-3.5" />
-            Private preview
-          </p>
+          <div className="mb-2 flex flex-1 items-center gap-4">
+            <div className="h-px flex-1 overflow-hidden bg-border">
+              <motion.div
+                className="h-full origin-left bg-gradient-to-r from-accent to-accent-light"
+                style={{ scaleX: smooth }}
+              />
+            </div>
+            <span className="type-label inline-flex items-center gap-1.5 text-[11px]">
+              Scroll
+              <IconArrowRight className="h-3 w-3" />
+            </span>
+          </div>
         </div>
 
-        <div className="text-left">
-          <p className="type-eyebrow text-accent">Research support</p>
-          <h3 className="mt-2 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-            Papers, editing, and academic guidance
-          </h3>
-          <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
-            From capstone papers to journal-ready manuscripts — we help with editing, formatting,
-            methodology review, and documentation so your research reads clearly and meets academic
-            standards.
+        {/* track */}
+        <motion.div
+          ref={trackRef}
+          className="flex w-max gap-8 pr-[8vw] pl-[max(3rem,calc((100vw-72rem)/2+3rem))]"
+          style={{ x }}
+        >
+          {projects.map((project, i) => (
+            <GalleryPanel
+              key={project.id}
+              project={project}
+              index={i}
+              count={count}
+              progress={smooth}
+              onOpen={() => onOpen(project)}
+              onHover={setHover}
+            />
+          ))}
+          <EndPanel />
+        </motion.div>
+
+        {/* cursor "View" pill */}
+        <motion.span
+          className="pointer-events-none absolute top-0 left-0 z-30 -translate-x-1/2 -translate-y-1/2"
+          style={{ x: spx, y: spy }}
+          aria-hidden="true"
+        >
+          <motion.span
+            className="flex h-24 w-24 items-center justify-center rounded-full bg-elevated text-xs font-bold tracking-[0.16em] text-foreground uppercase shadow-[0_20px_50px_-10px_rgba(0,0,0,0.5)]"
+            initial={false}
+            animate={{ scale: hover ? 1 : 0, opacity: hover ? 1 : 0 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+          >
+            View
+          </motion.span>
+        </motion.span>
+      </div>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/*  Mobile / reduced motion: snap carousel                             */
+/* ------------------------------------------------------------------ */
+
+function Carousel({
+  projects,
+  always,
+  onOpen,
+}: {
+  projects: PortfolioProject[]
+  always: boolean
+  onOpen: (p: PortfolioProject) => void
+}) {
+  const reduced = useReducedMotion()
+  const trackRef = useRef<HTMLDivElement>(null)
+  const { scrollXProgress } = useScroll({ container: trackRef })
+  const progress = useSpring(scrollXProgress, { stiffness: 200, damping: 30 })
+  const [active, setActive] = useState(0)
+  useMotionValueEvent(scrollXProgress, 'change', (v) => {
+    setActive(Math.min(projects.length - 1, Math.round(v * projects.length)))
+  })
+
+  return (
+    <div className={`container-narrow px-4 sm:px-8 ${always ? 'lg:px-12' : 'lg:hidden'}`}>
+      <div
+        ref={trackRef}
+        className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-4 pb-3 [scrollbar-width:none] sm:-mx-8 sm:px-8 [&::-webkit-scrollbar]:hidden"
+        role="list"
+        aria-label="Projects"
+      >
+        {projects.map((project, i) => (
+          <motion.article
+            key={project.id}
+            role="listitem"
+            initial={reduced ? false : { opacity: 0, x: 40 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.6, ease, delay: Math.min(i, 2) * 0.08 }}
+            className="flex w-[86%] shrink-0 snap-start flex-col sm:w-[62%] lg:w-[44%]"
+          >
+            <PortfolioVisual
+              project={project}
+              indexLabel={`${pad(i + 1)} / ${pad(projects.length)}`}
+              onOpen={() => onOpen(project)}
+              compact
+            />
+            <div className="mt-4 flex items-baseline gap-3">
+              <span className="font-mono text-sm text-accent">{pad(i + 1)}</span>
+              <h3 className="text-3xl font-semibold tracking-[-0.04em] text-foreground">
+                {project.title}
+              </h3>
+            </div>
+            <p className="mt-1 text-xs font-semibold tracking-[0.12em] text-muted uppercase">
+              {project.type}
+            </p>
+            <p className="mt-3 text-sm leading-relaxed text-muted">{project.description}</p>
+            <ul className="mt-3 flex flex-wrap gap-1.5">
+              {techTags(project.tech).map((tag) => (
+                <li
+                  key={tag}
+                  className="rounded-full border border-border/80 bg-elevated px-2.5 py-1 text-[11px] font-medium text-foreground/75"
+                >
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          </motion.article>
+        ))}
+        <article
+          role="listitem"
+          className="flex w-[70%] shrink-0 snap-start flex-col justify-end rounded-[28px] bg-gradient-to-br from-accent to-accent-light p-6 text-inverse-foreground sm:w-[45%] lg:w-[32%]"
+        >
+          <p className="text-3xl leading-[1] font-semibold tracking-[-0.04em]">
+            Your project could be next.
           </p>
+          <a
+            href="#contact"
+            className="mt-5 inline-flex items-center gap-2 self-start rounded-full bg-elevated px-4 py-2.5 text-sm font-semibold text-foreground"
+          >
+            Start a project
+            <IconArrowRight className="h-4 w-4" />
+          </a>
+        </article>
+      </div>
 
-          <ul className="mt-5 space-y-2.5">
-            {[
-              'Paper editing and revision',
-              'Citation and formatting',
-              'Methodology review',
-              'Technical documentation',
-            ].map((item) => (
-              <li key={item} className="flex items-start gap-2.5 text-sm text-foreground/85">
-                <IconCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
+      <div className="mt-5 flex items-center gap-4">
+        <span className="font-mono text-sm text-foreground tabular-nums" aria-live="polite">
+          {pad(active + 1)} <span className="text-muted">/ {pad(projects.length)}</span>
+        </span>
+        <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-border/80" aria-hidden="true">
+          <motion.div
+            className="h-full origin-left rounded-full bg-gradient-to-r from-accent to-accent-light"
+            style={{ scaleX: progress }}
+          />
+        </div>
+        <span className="type-label text-[11px]">Swipe</span>
+      </div>
+    </div>
+  )
+}
 
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <a
-              href="#services"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-medium text-inverse-foreground shadow-sm transition-all hover:bg-accent-light"
-            >
-              View research services
-              <IconArrowRight className="h-3.5 w-3.5" />
-            </a>
-            <a
-              href="#contact"
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-white px-5 py-2.5 text-sm font-medium text-foreground transition-all hover:border-accent/30 hover:text-accent"
-            >
-              Request information
-            </a>
+/* ------------------------------------------------------------------ */
+/*  Research (confidential)                                            */
+/* ------------------------------------------------------------------ */
+
+function ResearchPanel() {
+  const reduced = useReducedMotion()
+  const ResearchIcon = serviceIcons.research
+  return (
+    <motion.div
+      initial={reduced ? false : { opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, ease }}
+      className="grid items-center gap-8 overflow-hidden rounded-[28px] border border-border/80 bg-elevated p-5 shadow-sm sm:p-8 lg:grid-cols-2 lg:gap-12"
+    >
+      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-inverse sm:aspect-[5/4] lg:aspect-[4/5]">
+        <img
+          src="/portfolio/quiz-whirl-research-paper.png"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full scale-105 object-cover object-top blur-md brightness-[0.5] saturate-75"
+          loading="lazy"
+          decoding="async"
+        />
+        {!reduced && (
+          <motion.div
+            className="absolute inset-x-0 h-24 bg-gradient-to-b from-transparent via-accent-light/25 to-transparent"
+            animate={{ top: ['-20%', '100%'] }}
+            transition={{ duration: 3.2, repeat: Infinity, ease: 'linear' }}
+            aria-hidden="true"
+          />
+        )}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="max-w-xs px-6 text-center">
+            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent text-white shadow-lg shadow-accent/30">
+              <IconLock className="h-6 w-6" />
+            </div>
+            <p className="text-sm font-semibold text-white">Research paper locked</p>
+            <p className="mt-2 text-xs leading-relaxed text-white/75 sm:text-sm">
+              Client research work stays confidential to protect academic integrity and privacy.
+            </p>
           </div>
+        </div>
+      </div>
+
+      <div>
+        <span className="inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent-muted px-3 py-1 text-xs font-semibold text-accent">
+          <ResearchIcon className="h-3.5 w-3.5" />
+          Confidential by design
+        </span>
+        <h3 className="mt-4 text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
+          Papers, editing, and academic guidance
+        </h3>
+        <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
+          From capstone papers to journal-ready manuscripts — we help with editing, formatting,
+          methodology review, and documentation so your research reads clearly and meets academic
+          standards.
+        </p>
+        <ul className="mt-6 grid gap-2.5 sm:grid-cols-2">
+          {[
+            'Paper editing and revision',
+            'Citation and formatting',
+            'Methodology review',
+            'Technical documentation',
+          ].map((item) => (
+            <li
+              key={item}
+              className="flex items-center gap-2.5 rounded-xl border border-border/80 bg-surface px-3 py-2.5 text-sm text-foreground/85"
+            >
+              <IconCheck className="h-4 w-4 shrink-0 text-accent" />
+              {item}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+          <a
+            href="#services"
+            className="group inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-inverse-foreground shadow-sm transition-colors hover:bg-accent-light"
+          >
+            View research services
+            <IconArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+          </a>
+          <a
+            href="#contact"
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-border bg-elevated px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-accent/30 hover:text-accent"
+          >
+            Request information
+          </a>
         </div>
       </div>
     </motion.div>
   )
 }
 
-function PortfolioFilters({
-  filter,
-  onChange,
-  counts,
-}: {
-  filter: Filter
-  onChange: (value: Filter) => void
-  counts: Record<Filter, number>
-}) {
-  return (
-    <div
-      className="grid w-full grid-cols-3 gap-1 rounded-2xl border border-border bg-elevated p-1 shadow-sm sm:mx-auto sm:max-w-2xl sm:gap-1.5 sm:p-1.5"
-      role="tablist"
-      aria-label="Filter portfolio projects"
-    >
-      {filters.map((item) => {
-        const isActive = filter === item.value
-        const Icon = item.icon
-        const isResearch = item.value === 'research'
-
-        return (
-          <button
-            key={item.value}
-            type="button"
-            role="tab"
-            aria-selected={isActive}
-            onClick={() => onChange(item.value)}
-            className={`relative flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2.5 text-center transition-colors sm:min-h-[4.5rem] sm:gap-1.5 sm:px-4 sm:py-3 ${
-              isActive ? 'text-foreground' : 'text-muted hover:text-foreground/80'
-            }`}
-          >
-            {isActive && (
-              <motion.span
-                layoutId="portfolio-tab-pill"
-                className="absolute inset-0 rounded-xl border border-accent/20 bg-white shadow-sm"
-                transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                aria-hidden="true"
-              />
-            )}
-            <span className="relative z-10 flex flex-col items-center gap-1">
-              <Icon
-                className={`h-4 w-4 shrink-0 ${isActive ? 'text-accent' : 'text-accent/55'}`}
-              />
-              <span className="text-xs font-medium leading-none sm:text-sm">
-                <span className="sm:hidden">{item.shortLabel}</span>
-                <span className="hidden sm:inline">{item.label}</span>
-              </span>
-              {isResearch ? (
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-semibold sm:px-2 sm:text-[10px] ${
-                    isActive
-                      ? 'bg-accent/10 text-accent'
-                      : 'bg-elevated-2 text-muted'
-                  }`}
-                >
-                  <IconLock className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                  <span className="hidden sm:inline">Private</span>
-                </span>
-              ) : (
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold sm:px-2 sm:text-[10px] ${
-                    isActive
-                      ? 'bg-accent/10 text-accent'
-                      : 'bg-elevated-2 text-muted'
-                  }`}
-                >
-                  {counts[item.value]}
-                </span>
-              )}
-            </span>
-            <span className="relative z-10 hidden text-[11px] leading-snug text-muted sm:block">
-              {isResearch ? 'Confidential paper-based work' : item.description}
-            </span>
-          </button>
-        )
-      })}
-    </div>
-  )
-}
+/* ------------------------------------------------------------------ */
+/*  Section                                                            */
+/* ------------------------------------------------------------------ */
 
 export default function Portfolio() {
+  const reduced = useReducedMotion()
   const [filter, setFilter] = useState<Filter>('all')
+  const [open, setOpen] = useState<PortfolioProject | null>(null)
+  const closeLightbox = useCallback(() => setOpen(null), [])
 
   const counts = useMemo(
     () => ({
       all: portfolioProjects.length,
-      development: portfolioProjects.filter((project) => project.category === 'development')
-        .length,
-      research: portfolioProjects.filter((project) => project.category === 'research').length,
+      development: portfolioProjects.filter((p) => p.category === 'development').length,
+      research: portfolioProjects.filter((p) => p.category === 'research').length,
     }),
     [],
   )
 
-  const filtered = portfolioProjects.filter(
-    (project) => filter === 'all' || project.category === filter,
-  )
-
-  const activeFilter = filters.find((item) => item.value === filter)!
+  const filtered = portfolioProjects.filter((p) => filter === 'all' || p.category === filter)
 
   return (
     <section
       id="portfolio"
-      className="relative overflow-hidden border-t border-border bg-elevated"
+      className="relative border-t border-border bg-surface"
       aria-labelledby="portfolio-heading"
     >
-      <div className="absolute inset-0 grid-pattern opacity-25" aria-hidden="true" />
-      <div
-        className="hero-gradient pointer-events-none absolute inset-0 opacity-40"
-        aria-hidden="true"
-      />
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute inset-0 grid-pattern [mask-image:radial-gradient(ellipse_70%_40%_at_50%_0%,black,transparent)]" />
+        <div className="absolute -top-40 left-[-10%] h-[480px] w-[480px] rounded-full bg-glow blur-3xl" />
+      </div>
 
-      <div className="container-narrow relative isolate section-padding">
-        <SectionHeader
+      <div className="container-narrow relative px-4 pt-14 sm:px-8 sm:pt-16 lg:px-12 lg:pt-20">
+        <EditorialHeader
+          index="03"
+          label="Work"
           id="portfolio-heading"
-          label="Portfolio"
-          title="Our work"
-          description="Selected software projects across mobile apps, web platforms, and research-backed builds."
+          title="Selected work,"
+          highlight="shipped and in use."
+          description="Mobile apps, web platforms, and research-backed builds. Scroll through the gallery and open any project for a closer look."
+          aside={
+            <span className="type-label hidden text-[11px] sm:inline">
+              {pad(counts.all)} projects
+            </span>
+          }
         />
 
-        <div className="section-content space-y-5 sm:space-y-8">
-          <PortfolioFilters filter={filter} onChange={setFilter} counts={counts} />
-
-          <motion.div
-            key={filter}
-            {...panelMotion}
-            className="rounded-2xl border border-border/80 bg-white/80 p-3 shadow-sm backdrop-blur-sm sm:rounded-3xl sm:bg-white/70 sm:p-5"
-          >
-            <div className="mb-4 hidden border-b border-border/80 pb-4 sm:mb-5 sm:flex sm:items-center sm:justify-between sm:pb-5">
-              <div>
-                <p className="type-eyebrow text-accent">{activeFilter.label}</p>
-                <p className="mt-1 text-sm text-muted">
-                  {filter === 'research' && counts.research === 0
-                    ? 'Confidential editing and academic support work'
-                    : activeFilter.description}
-                </p>
-              </div>
-              <p className="text-sm font-medium text-foreground">
-                {filter === 'research' && filtered.length === 0
-                  ? 'Research portfolio is locked for privacy'
-                  : (
-                    <>
-                      Showing{' '}
-                      <span className="text-accent">{filtered.length}</span> of{' '}
-                      {portfolioProjects.length} projects
-                    </>
-                  )}
-              </p>
-            </div>
-
-            <p className="mb-4 text-xs font-medium text-muted sm:hidden">
-              {filter === 'research' && filtered.length === 0
-                ? 'Research portfolio is locked for privacy'
-                : (
-                  <>
-                    Showing{' '}
-                    <span className="text-accent">{filtered.length}</span> of{' '}
-                    {portfolioProjects.length} projects
-                  </>
-                )}
-            </p>
-
-            <AnimatePresence mode="popLayout">
-              {filtered.length > 0 ? (
-                <motion.div
-                  layout
-                  className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:gap-6"
-                >
-                  {filtered.map((project, index) => (
-                    <ProjectCard key={project.id} project={project} index={index} />
-                  ))}
-                </motion.div>
-              ) : filter === 'research' ? (
-                <ResearchSupportPanel />
-              ) : (
-                <motion.div
-                  {...panelMotion}
-                  className="rounded-2xl border border-dashed border-border bg-elevated/50 px-6 py-10 text-center"
-                >
-                  <p className="text-sm font-semibold text-foreground">
-                    No projects in this category yet
-                  </p>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.div>
-
-          <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
-            {[
-              {
-                title: 'Clear deliverables',
-                description: 'Every project starts with agreed scope and outcomes.',
-              },
-              {
-                title: 'Two specialties',
-                description: 'Development builds and research support in one studio.',
-              },
-              {
-                title: 'Direct collaboration',
-                description: 'You work with the people doing the work.',
-              },
-            ].map((item, index) => (
-              <motion.div
-                key={item.title}
-                className="rounded-2xl border border-border bg-white/80 p-4 shadow-sm sm:p-5"
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: index * 0.06 }}
-              >
-                <div className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
-                    <IconCheck className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">{item.title}</p>
-                    <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                      {item.description}
-                    </p>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-
-          <motion.div
-            className="relative overflow-hidden rounded-2xl border border-accent/15 bg-gradient-to-br from-accent-muted/55 via-white to-elevated px-5 py-7 sm:rounded-3xl sm:px-10 sm:py-10"
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <div className="pointer-events-none absolute -top-16 right-0 h-40 w-40 rounded-full bg-accent/10 blur-3xl" />
-            <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-              <div className="max-w-2xl">
-                <p className="type-eyebrow text-accent">Start a project</p>
-                <p className="mt-2 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-                  Have something similar in mind?
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
-                  Tell us whether you need a build, research support, or both. We will
-                  reply with a clear next step.
-                </p>
-              </div>
-
-              <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
-                <a
-                  href="#contact"
-                  className="group inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-medium text-inverse-foreground shadow-sm transition-all hover:bg-accent-light"
-                >
-                  Get in touch
-                  <IconArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </a>
-                <a
-                  href="#services"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-white px-6 py-3 text-sm font-medium text-foreground transition-all hover:border-accent/30 hover:text-accent"
-                >
-                  View services
-                </a>
-              </div>
-            </div>
-          </motion.div>
+        <div className="mt-8 flex flex-col gap-4 sm:mt-10 sm:flex-row sm:items-center sm:justify-between">
+          <FilterTabs value={filter} onChange={setFilter} counts={counts} />
+          <p className="text-sm text-muted" aria-live="polite">
+            {filtered.length === 0 && filter === 'research' ? (
+              'Research work is private'
+            ) : (
+              <>
+                Showing <span className="font-semibold text-accent">{filtered.length}</span> of{' '}
+                {counts.all}
+              </>
+            )}
+          </p>
         </div>
       </div>
+
+      <div className="relative mt-8 pb-14 sm:mt-10 sm:pb-16 lg:mt-4 lg:pb-20">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={filter}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+          >
+            {filtered.length > 0 ? (
+              <>
+                {!reduced && <PinnedGallery projects={filtered} onOpen={setOpen} />}
+                <Carousel projects={filtered} always={Boolean(reduced)} onOpen={setOpen} />
+              </>
+            ) : (
+              <div className="container-narrow px-4 sm:px-8 lg:px-12">
+                {filter === 'research' ? (
+                  <ResearchPanel />
+                ) : (
+                  <div className="rounded-2xl border border-dashed border-border bg-elevated/50 px-6 py-10 text-center text-sm font-semibold text-foreground">
+                    No projects in this category yet
+                  </div>
+                )}
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      <PortfolioLightbox project={open} onClose={closeLightbox} />
     </section>
   )
 }

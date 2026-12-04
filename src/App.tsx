@@ -1,7 +1,7 @@
 import { useReveal } from './hooks/useReveal'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
-import About from './components/About'
+import About from './components/StudioAbout'
 import Services from './components/Services'
 import Portfolio from './components/Portfolio'
 import Process from './components/Process'
